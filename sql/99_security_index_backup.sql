@@ -240,3 +240,27 @@ FROM DISK = 'C:\SQLBackup\QLSV_Diem_DIFF.bak'
 WITH CHECKSUM;
 GO
 
+
+
+
+/*
+-- =============================================
+-- TV5: RESTORE DATABASE
+-- =============================================
+
+USE master;
+GO
+
+-- Restore FULL
+RESTORE DATABASE QLSV_Diem
+FROM DISK = 'C:\SQLBackup\QLSV_Diem_FULL.bak'
+WITH NORECOVERY, REPLACE, CHECKSUM;
+GO
+
+-- Restore DIFFERENTIAL
+RESTORE DATABASE QLSV_Diem
+FROM DISK = 'C:\SQLBackup\QLSV_Diem_DIFF.bak'
+WITH RECOVERY, CHECKSUM, STATS = 10;
+GO
+*/
+
