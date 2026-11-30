@@ -110,8 +110,10 @@ BEGIN
 
         INSERT INTO #KQ (MaSV, GPAHK, GPATL, SoTCNo, MucTruoc)
         SELECT  sv.MaSV,
-                dbo.fn_GPAHocKy(sv.MaSV, @MaHK),
-                dbo.fn_GPATichLuy(sv.MaSV),
+                -- Chi goi ham GPA khi SV co diem; neu ham TV4 tra 0 cho SV chua co diem
+                -- thi SV do khong bi canh bao oan (GPA = NULL = chua co du lieu)
+                CASE WHEN g.CoDiemHK > 0 THEN dbo.fn_GPAHocKy(sv.MaSV, @MaHK) END,
+                CASE WHEN g.CoDiemTL > 0 THEN dbo.fn_GPATichLuy(sv.MaSV) END,
                 ISNULL(n.TongNo, 0),
                 ISNULL(cbt.MucCanhBao, 0)
         FROM    dbo.SinhVien sv
@@ -141,6 +143,14 @@ BEGIN
                           AND  d2.KetQua = 'Dat')
             ) t
         ) n
+        OUTER APPLY (
+            SELECT SUM(CASE WHEN l.MaHK = @MaHK THEN 1 ELSE 0 END) AS CoDiemHK,
+                   COUNT(*) AS CoDiemTL
+            FROM   dbo.DangKy dk
+            JOIN   dbo.LopHocPhan l ON l.MaLHP = dk.MaLHP
+            JOIN   dbo.Diem       d ON d.MaDK  = dk.MaDK
+            WHERE  dk.MaSV = sv.MaSV AND dk.TrangThai = 'DaDangKy' AND d.KetQua IS NOT NULL
+        ) g
         OUTER APPLY (
             SELECT MucCanhBao FROM dbo.CanhBaoHocVu
             WHERE  MaSV = sv.MaSV AND MaHK = @MaHKTruoc
