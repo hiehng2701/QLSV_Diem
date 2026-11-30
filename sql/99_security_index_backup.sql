@@ -110,7 +110,7 @@ IF NOT EXISTS (
     WHERE name = 'login_AdminDemo'
 )
     CREATE LOGIN login_AdminDemo
-    WITH PASSWORD = 'AdminDemo@2026';
+    WITH PASSWORD = 'AdminDemo@2026', CHECK_POLICY = OFF;
 GO
 
 IF NOT EXISTS (
@@ -118,7 +118,7 @@ IF NOT EXISTS (
     WHERE name = 'login_GiaoVuDemo'
 )
     CREATE LOGIN login_GiaoVuDemo
-    WITH PASSWORD = 'GiaoVuDemo@2026';
+    WITH PASSWORD = 'GiaoVuDemo@2026', CHECK_POLICY = OFF;
 GO
 
 IF NOT EXISTS (
@@ -126,7 +126,7 @@ IF NOT EXISTS (
     WHERE name = 'login_SinhVienDemo'
 )
     CREATE LOGIN login_SinhVienDemo
-    WITH PASSWORD = 'SinhVienDemo@2026';
+    WITH PASSWORD = 'SinhVienDemo@2026', CHECK_POLICY = OFF;
 GO
 
 -- 3. Tao USER trong database
@@ -168,6 +168,10 @@ DENY DELETE ON dbo.Khoa TO role_GiaoVu;
 DENY DELETE ON dbo.Nganh TO role_GiaoVu;
 GO
 
+-- Cho phep goi procedure/function (sp_XetCanhBaoHocVu, sp_DangKyMonHoc, ...)
+GRANT EXECUTE ON SCHEMA::dbo TO role_GiaoVu;
+GO
+
 -- 7. ROLE SINH VIEN: Khong duoc sua du lieu
 DENY INSERT, UPDATE, DELETE
 ON SCHEMA::dbo TO role_SinhVien;
@@ -190,8 +194,10 @@ IF OBJECT_ID('dbo.vw_XepLoai', 'V') IS NOT NULL
     GRANT SELECT ON dbo.vw_XepLoai TO role_SinhVien;
 GO
 
+-- vw_DanhSachCanhBao tra ve canh bao cua CA TRUONG => chi danh cho Giao vu/Admin.
+-- Thu hoi neu truoc do da lo cap cho sinh vien:
 IF OBJECT_ID('dbo.vw_DanhSachCanhBao', 'V') IS NOT NULL
-    GRANT SELECT ON dbo.vw_DanhSachCanhBao TO role_SinhVien;
+    REVOKE SELECT ON dbo.vw_DanhSachCanhBao FROM role_SinhVien;
 GO
 
 IF OBJECT_ID('dbo.vw_LichHocSinhVien', 'V') IS NOT NULL
@@ -206,6 +212,10 @@ GO
 
     
 USE master;
+GO
+
+-- 0. Tao thu muc chua file .bak (neu chua co) - tranh loi BACKUP
+EXEC master.sys.xp_create_subdir 'C:\SQLBackup';
 GO
 
 -- 1. BACKUP FULL
@@ -245,22 +255,31 @@ GO
 
 /*
 -- =============================================
--- TV5: RESTORE DATABASE
+-- TV5: RESTORE THU sang database khac (KHONG de len QLSV_Diem dang dung)
+-- Chay thu cong khi can chup anh; bo comment tung khoi.
 -- =============================================
-
 USE master;
 GO
 
--- Restore FULL
-RESTORE DATABASE QLSV_Diem
-FROM DISK = 'C:\SQLBackup\QLSV_Diem_FULL.bak'
-WITH NORECOVERY, REPLACE, CHECKSUM;
+DECLARE @d SYSNAME = (SELECT name FROM sys.master_files WHERE database_id = DB_ID('QLSV_Diem') AND type = 0);
+DECLARE @l SYSNAME = (SELECT name FROM sys.master_files WHERE database_id = DB_ID('QLSV_Diem') AND type = 1);
+DECLARE @sql NVARCHAR(MAX) =
+    N'RESTORE DATABASE QLSV_Diem_Restore FROM DISK = ''C:\SQLBackup\QLSV_Diem_FULL.bak'' '
+  + N'WITH MOVE ''' + @d + N''' TO ''C:\SQLBackup\QLSV_Diem_Restore.mdf'', '
+  + N'MOVE ''' + @l + N''' TO ''C:\SQLBackup\QLSV_Diem_Restore_log.ldf'', '
+  + N'NORECOVERY, REPLACE, CHECKSUM, STATS = 10;';
+EXEC (@sql);
 GO
 
--- Restore DIFFERENTIAL
-RESTORE DATABASE QLSV_Diem
+RESTORE DATABASE QLSV_Diem_Restore
 FROM DISK = 'C:\SQLBackup\QLSV_Diem_DIFF.bak'
 WITH RECOVERY, CHECKSUM, STATS = 10;
 GO
-*/
 
+-- Doi chieu so dong: DB goc va DB da restore phai bang nhau
+SELECT (SELECT COUNT(*) FROM QLSV_Diem.dbo.SinhVien)         AS SV_Goc,
+       (SELECT COUNT(*) FROM QLSV_Diem_Restore.dbo.SinhVien) AS SV_Restore,
+       (SELECT COUNT(*) FROM QLSV_Diem.dbo.DangKy)           AS DK_Goc,
+       (SELECT COUNT(*) FROM QLSV_Diem_Restore.dbo.DangKy)   AS DK_Restore;
+GO
+*/
