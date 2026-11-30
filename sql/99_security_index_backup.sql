@@ -69,3 +69,131 @@ BEGIN
     ON dbo.LopHocPhan(MaMon, MaHK);
 END;
 GO
+
+
+
+-- =============================================
+-- TV5: PHAN QUYEN NGUOI DUNG
+-- =============================================
+
+USE QLSV_Diem;
+GO
+
+-- 1. Tao cac ROLE
+IF NOT EXISTS (
+    SELECT 1 FROM sys.database_principals
+    WHERE name = 'role_Admin'
+)
+    CREATE ROLE role_Admin;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.database_principals
+    WHERE name = 'role_GiaoVu'
+)
+    CREATE ROLE role_GiaoVu;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.database_principals
+    WHERE name = 'role_SinhVien'
+)
+    CREATE ROLE role_SinhVien;
+GO
+
+-- 2. Tao LOGIN mau
+USE master;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.server_principals
+    WHERE name = 'login_AdminDemo'
+)
+    CREATE LOGIN login_AdminDemo
+    WITH PASSWORD = 'AdminDemo@2026';
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.server_principals
+    WHERE name = 'login_GiaoVuDemo'
+)
+    CREATE LOGIN login_GiaoVuDemo
+    WITH PASSWORD = 'GiaoVuDemo@2026';
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.server_principals
+    WHERE name = 'login_SinhVienDemo'
+)
+    CREATE LOGIN login_SinhVienDemo
+    WITH PASSWORD = 'SinhVienDemo@2026';
+GO
+
+-- 3. Tao USER trong database
+USE QLSV_Diem;
+GO
+
+IF DATABASE_PRINCIPAL_ID('user_AdminDemo') IS NULL
+    CREATE USER user_AdminDemo
+    FOR LOGIN login_AdminDemo;
+GO
+
+IF DATABASE_PRINCIPAL_ID('user_GiaoVuDemo') IS NULL
+    CREATE USER user_GiaoVuDemo
+    FOR LOGIN login_GiaoVuDemo;
+GO
+
+IF DATABASE_PRINCIPAL_ID('user_SinhVienDemo') IS NULL
+    CREATE USER user_SinhVienDemo
+    FOR LOGIN login_SinhVienDemo;
+GO
+
+-- 4. Gan USER vao ROLE
+ALTER ROLE role_Admin ADD MEMBER user_AdminDemo;
+ALTER ROLE role_GiaoVu ADD MEMBER user_GiaoVuDemo;
+ALTER ROLE role_SinhVien ADD MEMBER user_SinhVienDemo;
+GO
+
+-- 5. ROLE ADMIN: Toan quyen
+ALTER ROLE db_owner ADD MEMBER role_Admin;
+GO
+
+-- 6. ROLE GIAO VU: Doc, them, sua, xoa du lieu
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON SCHEMA::dbo TO role_GiaoVu;
+GO
+
+-- Khong cho phep xoa Khoa va Nganh
+DENY DELETE ON dbo.Khoa TO role_GiaoVu;
+DENY DELETE ON dbo.Nganh TO role_GiaoVu;
+GO
+
+-- 7. ROLE SINH VIEN: Khong duoc sua du lieu
+DENY INSERT, UPDATE, DELETE
+ON SCHEMA::dbo TO role_SinhVien;
+GO
+
+-- Chi cap quyen doc tren cac VIEW neu da ton tai
+IF OBJECT_ID('dbo.vw_ThongTinSinhVien', 'V') IS NOT NULL
+    GRANT SELECT ON dbo.vw_ThongTinSinhVien TO role_SinhVien;
+GO
+
+IF OBJECT_ID('dbo.vw_BangDiemSinhVien', 'V') IS NOT NULL
+    GRANT SELECT ON dbo.vw_BangDiemSinhVien TO role_SinhVien;
+GO
+
+IF OBJECT_ID('dbo.vw_GPASinhVien', 'V') IS NOT NULL
+    GRANT SELECT ON dbo.vw_GPASinhVien TO role_SinhVien;
+GO
+
+IF OBJECT_ID('dbo.vw_XepLoai', 'V') IS NOT NULL
+    GRANT SELECT ON dbo.vw_XepLoai TO role_SinhVien;
+GO
+
+IF OBJECT_ID('dbo.vw_DanhSachCanhBao', 'V') IS NOT NULL
+    GRANT SELECT ON dbo.vw_DanhSachCanhBao TO role_SinhVien;
+GO
+
+IF OBJECT_ID('dbo.vw_LichHocSinhVien', 'V') IS NOT NULL
+    GRANT SELECT ON dbo.vw_LichHocSinhVien TO role_SinhVien;
+GO
