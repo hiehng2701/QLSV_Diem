@@ -197,3 +197,45 @@ GO
 IF OBJECT_ID('dbo.vw_LichHocSinhVien', 'V') IS NOT NULL
     GRANT SELECT ON dbo.vw_LichHocSinhVien TO role_SinhVien;
 GO
+
+
+
+-- =============================================
+-- TV5: BACKUP DATABASE
+-- =============================================
+
+USE master;
+GO
+
+-- 1. BACKUP FULL
+BACKUP DATABASE QLSV_Diem
+TO DISK = 'C:\SQLBackup\QLSV_Diem_FULL.bak'
+WITH
+    INIT,
+    CHECKSUM,
+    NAME = 'QLSV_Diem Full Backup',
+    STATS = 10;
+GO
+
+-- 2. BACKUP DIFFERENTIAL
+BACKUP DATABASE QLSV_Diem
+TO DISK = 'C:\SQLBackup\QLSV_Diem_DIFF.bak'
+WITH
+    DIFFERENTIAL,
+    INIT,
+    CHECKSUM,
+    NAME = 'QLSV_Diem Differential Backup',
+    STATS = 10;
+GO
+
+-- 3. KIEM TRA FILE BACKUP
+RESTORE VERIFYONLY
+FROM DISK = 'C:\SQLBackup\QLSV_Diem_FULL.bak'
+WITH CHECKSUM;
+GO
+
+RESTORE VERIFYONLY
+FROM DISK = 'C:\SQLBackup\QLSV_Diem_DIFF.bak'
+WITH CHECKSUM;
+GO
+
